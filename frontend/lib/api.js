@@ -1,4 +1,3 @@
-// Semua komunikasi frontend -> backend memakai HTTP (fetch) ke REST API Express.
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export function getSession() {

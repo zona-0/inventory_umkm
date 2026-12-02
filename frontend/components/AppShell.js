@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { getSession, clearSession } from "../lib/api";
-import Icon, { Logo } from "./Icons";
+import Icon from "./Icons";
 
 const MENU = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
@@ -33,7 +33,12 @@ export default function AppShell({ title, crumb, children }) {
   return (
     <div className={`shell ${min ? "min" : ""}`}>
       <aside className="sidebar">
-        <div className="brand"><Logo /><span className="label-t">stokUMKM</span></div>
+        <div className="brand">
+          <div className="brand-logo-frame">
+            <img src="/logo.png" alt="stokUMKM logo" className="brand-logo" />
+          </div>
+          <span className="label-t">stok<span className="brand-accent">UMKM</span></span>
+        </div>
         <nav className="nav">
           {MENU.map((m) => {
             const content = <><Icon name={m.icon} /><span className="label-t">{m.label}</span></>;

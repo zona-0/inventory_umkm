@@ -13,7 +13,7 @@ export default function CrudPage({ title, crumb, singular, label, endpoint, colu
   const [q, setQ] = useState("");
   const [fv, setFv] = useState({});
   const [page, setPage] = useState(1);
-  const [modal, setModal] = useState(null); // {mode:'create'|'edit'|'view', data}
+  const [modal, setModal] = useState(null);
   const [error, setError] = useState("");
   const [canWrite, setCanWrite] = useState(false);
   useEffect(() => setCanWrite(!ownerWrite || getSession()?.role === "owner"), [ownerWrite]);

@@ -1,5 +1,3 @@
-// Data hardcode (JSON di memori) - tanpa database sesuai ketentuan Tugas 9.
-// Data akan kembali ke kondisi awal setiap server di-restart.
 const crypto = require("crypto");
 const hash = (p) => crypto.createHash("sha256").update(p).digest("hex");
 
