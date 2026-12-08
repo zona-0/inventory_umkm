@@ -12,6 +12,19 @@ const sessions = new Map();
 const nextId = (prefix, list) => `${prefix}-${String(list.length ? Math.max(...list.map((x) => parseInt(x.id.split("-")[1], 10))) + 1 : 1).padStart(3, "0")}`;
 const safeUser = ({ passwordHash, ...u }) => u;
 const find = (list, id) => list.find((x) => x.id === id);
+const enrichTransaction = (t) => {
+  const product = find(db.products, t.productId);
+  const user = find(db.users, t.userId);
+  const sid = t.type === "IN" ? (t.supplierId || product?.supplierId || null) : null;
+  const supplier = sid ? find(db.suppliers || [], sid) : null;
+  return {
+    ...t,
+    productName: product?.name || t.productId,
+    userName: user?.name || t.userId || "-",
+    supplierId: sid,
+    supplierName: t.type === "IN" ? (supplier?.name || product?.supplierName || sid || "—") : "—",
+  };
+};
 
 function auth(req, res, next) {
   const token = (req.headers.authorization || "").replace("Bearer ", "");
@@ -77,16 +90,109 @@ function crud(path, key, prefix, fields, validate) {
     res.json(removed);
   });
 }
-crud("products", "products", "PRD", ["name", "category", "price", "stock", "minStock"], (b) => {
+crud("products", "products", "PRD", ["name", "category", "supplierId", "price", "stock", "minStock"], (b) => {
   if (!b.name) return "name wajib diisi";
   if (!(Number(b.price) >= 0)) return "price harus angka >= 0";
   if (!(Number(b.stock) >= 0) || !(Number(b.minStock) >= 0)) return "stock dan minStock harus angka >= 0";
   return null;
 });
 
+crud("suppliers", "suppliers", "SUP", ["name", "phone", "address"], (b) => {
+  if (!b.name) return "name wajib diisi";
+  if (!b.phone) return "phone wajib diisi";
+  return null;
+});
+
+app.get("/api/transactions", auth, (req, res) => {
+  const data = [...db.transactions]
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .map(enrichTransaction);
+  res.json(data);
+});
+
+app.post("/api/transactions", auth, (req, res) => {
+  const { productId, type, quantity, supplierId, note } = req.body || {};
+  const qty = Number(quantity);
+  const product = find(db.products, productId);
+  if (!product) return res.status(404).json({ error: "Produk tidak ditemukan" });
+  if (type !== "IN" && type !== "OUT") return res.status(400).json({ error: "Tipe transaksi harus IN atau OUT" });
+  if (!Number.isFinite(qty) || qty <= 0) return res.status(400).json({ error: "Quantity harus lebih dari 0" });
+  if (type === "OUT" && qty > product.stock) {
+    return res.status(400).json({ error: `Stok tidak cukup (tersedia ${product.stock})` });
+  }
+  product.stock += type === "IN" ? qty : -qty;
+  const trx = {
+    id: nextId("TRX", db.transactions),
+    productId,
+    userId: req.user.id,
+    supplierId: type === "IN" ? (supplierId || product.supplierId || null) : null,
+    type,
+    quantity: qty,
+    date: new Date().toISOString(),
+    note: String(note || "").trim(),
+  };
+  db.transactions.push(trx);
+  res.status(201).json(enrichTransaction(trx));
+});
+
+app.put("/api/transactions/:id", auth, (req, res) => {
+  const trx = find(db.transactions, req.params.id);
+  if (!trx) return res.status(404).json({ error: "Transaksi tidak ditemukan" });
+  const { productId = trx.productId, type = trx.type, quantity = trx.quantity, supplierId = trx.supplierId, note = trx.note } = req.body || {};
+  const qty = Number(quantity);
+  const oldProduct = find(db.products, trx.productId);
+  const newProduct = find(db.products, productId);
+  if (!newProduct) return res.status(404).json({ error: "Produk tidak ditemukan" });
+  if (type !== "IN" && type !== "OUT") return res.status(400).json({ error: "Tipe transaksi harus IN atau OUT" });
+  if (!Number.isFinite(qty) || qty <= 0) return res.status(400).json({ error: "Quantity harus lebih dari 0" });
+
+  // Revert previous stock effect before validating the updated transaction
+  const revertDelta = trx.type === "IN" ? -trx.quantity : trx.quantity;
+  const projectedOldStock = (oldProduct?.stock || 0) + revertDelta;
+  if (projectedOldStock < 0) {
+    return res.status(400).json({ error: `Stok tidak cukup (tersedia ${oldProduct?.stock || 0})` });
+  }
+  const availableNewStock = oldProduct?.id === newProduct.id ? projectedOldStock : newProduct.stock;
+  if (type === "OUT" && qty > availableNewStock) {
+    return res.status(400).json({ error: `Stok tidak cukup (tersedia ${availableNewStock})` });
+  }
+
+  if (oldProduct) oldProduct.stock += revertDelta;
+  newProduct.stock += type === "IN" ? qty : -qty;
+  trx.productId = productId;
+  trx.type = type;
+  trx.quantity = qty;
+  trx.supplierId = type === "IN" ? (supplierId || newProduct.supplierId || null) : null;
+  trx.note = String(note || "").trim();
+  res.json(enrichTransaction(trx));
+});
+
+app.delete("/api/transactions/:id", auth, (req, res) => {
+  const idx = db.transactions.findIndex((x) => x.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: "Transaksi tidak ditemukan" });
+  const trx = db.transactions[idx];
+  const product = find(db.products, trx.productId);
+  if (product) {
+    const nextStock = product.stock + (trx.type === "IN" ? -trx.quantity : trx.quantity);
+    if (nextStock < 0) return res.status(400).json({ error: `Stok tidak cukup (tersedia ${product.stock})` });
+    product.stock = nextStock;
+  }
+  db.transactions.splice(idx, 1);
+  res.json(trx);
+});
+
 app.get("/api/dashboard", auth, (req, res) => {
   const totalNilaiStok = db.products.reduce((s, p) => s + p.price * p.stock, 0);
-  const lowStock = db.products.filter((p) => p.stock <= p.minStock).map((p) => ({ ...p }));
+  const lowStock = db.products
+    .filter((p) => p.stock <= p.minStock)
+    .map((p) => {
+      const sup = p.supplierId ? find(db.suppliers || [], p.supplierId) : null;
+      return {
+        ...p,
+        supplierName: sup?.name || p.supplierName || "-",
+        supplierPhone: sup?.phone || p.supplierPhone || "-",
+      };
+    });
   const outOfStock = db.products.filter((p) => p.stock === 0).length;
   const lowCount = db.products.filter((p) => p.stock > 0 && p.stock <= p.minStock).length;
   const series = [];

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { Fragment, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import AppShell from "./AppShell";
 import Icon from "./Icons";
 import { Stat, SearchBox, Modal, Pager, RowActions } from "./ui";
@@ -7,21 +7,24 @@ import { api, getSession } from "../lib/api";
 
 const SIZE = 6;
 
-export default function CrudPage({ title, crumb, singular, label, endpoint, columns, fields, stats, filters = [], ownerWrite = true, extraLoad, detail, aside }) {
+export default function CrudPage({ title, crumb, singular, label, endpoint, columns, fields, stats, filters = [], sorts = [], onExport, searchPlaceholder, ownerWrite = true, extraLoad, detail, aside }) {
   const [rows, setRows] = useState([]);
   const [extra, setExtra] = useState({});
   const [q, setQ] = useState("");
   const [fv, setFv] = useState({});
+  const [sortBy, setSortBy] = useState(sorts[0]?.value || "");
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState(null);
   const [error, setError] = useState("");
   const [canWrite, setCanWrite] = useState(false);
+  const extraLoadRef = useRef(extraLoad);
+  extraLoadRef.current = extraLoad;
   useEffect(() => setCanWrite(!ownerWrite || getSession()?.role === "owner"), [ownerWrite]);
 
   const load = useCallback(async () => {
-    try { setRows(await api(endpoint)); if (extraLoad) setExtra(await extraLoad()); } catch (e) { setError(e.message); }
-  }, [endpoint, extraLoad]);
-  useEffect(() => { if (localStorage.getItem("stokumkm_token")) load(); }, [load]);
+    try { setRows(await api(endpoint)); if (extraLoadRef.current) setExtra(await extraLoadRef.current()); } catch (e) { if (e.message !== "Belum login atau token tidak valid") setError(e.message); }
+  }, [endpoint]);
+  useEffect(() => { load(); }, [load]);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("new") === "1") setModal({ mode: "create", data: {} }); }, []);
 
   async function save(e) {
@@ -37,7 +40,11 @@ export default function CrudPage({ title, crumb, singular, label, endpoint, colu
     if (!confirm(`Delete ${row.name || row.id}?`)) return;
     try { await api(`${endpoint}/${row.id}`, { method: "DELETE" }); load(); } catch (err) { setError(err.message); }
   }
-  const shown = useMemo(() => rows.filter((r) => JSON.stringify(Object.values(r)).toLowerCase().includes(q.toLowerCase()) && filters.every((f) => !fv[f.key] || f.match(r, fv[f.key], extra))), [rows, q, fv, filters, extra]);
+  const shown = useMemo(() => {
+    const filtered = rows.filter((r) => JSON.stringify(Object.values(r)).toLowerCase().includes(q.toLowerCase()) && filters.every((f) => !fv[f.key] || f.match(r, fv[f.key], extra)));
+    const activeSort = sorts.find((s) => s.value === sortBy);
+    return activeSort ? [...filtered].sort(activeSort.compare) : filtered;
+  }, [rows, q, fv, filters, extra, sorts, sortBy]);
   const pages = Math.max(1, Math.ceil(shown.length / SIZE));
   const cur = Math.min(page, pages);
   const view = shown.slice((cur - 1) * SIZE, cur * SIZE);
@@ -47,20 +54,32 @@ export default function CrudPage({ title, crumb, singular, label, endpoint, colu
   return (
     <AppShell title={title} crumb={crumb}>
       {error && <div className="alert alert-error">{error}</div>}
+      {canWrite && (
+        <div className="page-actions">
+          <button className="btn btn-primary" onClick={() => setModal({ mode: "create", data: {} })}><Icon name="plus" size={16} />Add {singular}</button>
+        </div>
+      )}
       {stats && <div className="stats">{stats(rows, extra).map((s) => <Stat key={s.label} {...s} />)}</div>}
       <div className={aside ? "row2" : undefined}>
         <section className="panel">
-          <div className="toolbar" style={{ padding: "16px 20px 0", marginBottom: 14 }}>
+          <div className="toolbar panel-toolbar">
+            <SearchBox value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={searchPlaceholder || `Search ${label}...`} />
             <div className="grp">
-              <SearchBox value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={`Search ${label}...`} />
               {filters.map((f) => (
                 <select key={f.key} className="select" aria-label={f.label} value={fv[f.key] || ""} onChange={(e) => { setFv({ ...fv, [f.key]: e.target.value }); setPage(1); }}>
                   <option value="">{f.label}</option>
                   {f.options(rows, extra).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               ))}
+              {sorts.length > 0 && (
+                <select className="select" aria-label="Sort products" value={sortBy} onChange={(e) => { setSortBy(e.target.value); setPage(1); }}>
+                  {sorts.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+              )}
+              {onExport && (
+                <button type="button" className="btn btn-secondary" onClick={() => onExport(shown, extra)}><Icon name="download" size={15} />Export CSV</button>
+              )}
             </div>
-            {canWrite && <button className="btn btn-primary" onClick={() => setModal({ mode: "create", data: {} })}><Icon name="plus" size={16} />Add {singular}</button>}
           </div>
           <div className="table-wrap">
             <table>
@@ -84,7 +103,7 @@ export default function CrudPage({ title, crumb, singular, label, endpoint, colu
       {modal?.mode === "view" && (
         <Modal onClose={() => setModal(null)}>
           <h3>{singular} Details</h3>
-          <dl className="detail">{detail(modal.data, extra).map(([k, v]) => <><dt key={k}>{k}</dt><dd>{v}</dd></>)}</dl>
+          <dl className="detail">{detail(modal.data, extra).map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl>
           <div className="modal-actions"><button className="btn btn-secondary" onClick={() => setModal(null)}>Close</button></div>
         </Modal>
       )}

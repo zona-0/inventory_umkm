@@ -1,10 +1,15 @@
 "use client";
 import Icon from "./Icons";
 
-export function Stat({ icon, label, value, note, color }) {
+export function Stat({ icon, label, value, note, color, iconColor }) {
   return (
     <div className="stat">
-      <div className="stat-top"><Icon name={icon} size={18} />{label}</div>
+      <div className="stat-top">
+        <span className="stat-ic" style={iconColor ? { color: iconColor } : undefined}>
+          <Icon name={icon} size={18} />
+        </span>
+        {label}
+      </div>
       <div className="stat-value" style={color ? { color } : undefined}>{value}</div>
       <div className="stat-note">{note}</div>
     </div>
@@ -27,9 +32,9 @@ export function Pager({ page, pages, setPage, total, size, label }) {
     <div className="tfoot">
       <span>Showing {from} to {to} of {total} {label}</span>
       <div className="pager">
-        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Previous</button>
         {Array.from({ length: pages }, (_, i) => <button key={i} className={page === i + 1 ? "on" : ""} onClick={() => setPage(i + 1)}>{i + 1}</button>)}
-        <button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+        <button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next ›</button>
       </div>
     </div>
   );
