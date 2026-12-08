@@ -6,7 +6,10 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
-import "./globals.css";
+import "./styles/base.css";
+import "./styles/dashboard.css";
+import "./styles/auth.css";
+import "./styles/responsive.css";
 
 export const metadata = {
   title: "stokUMKM",

@@ -1,0 +1,169 @@
+@media (max-width: 1080px) {
+  .trx-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .row2 {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .head-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 860px) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .sidebar,
+  .shell.min .sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+  }
+
+  .brand {
+    height: 56px;
+    padding: 0 14px;
+  }
+
+  .nav {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .nav-item,
+  .shell.min .nav-item {
+    white-space: nowrap;
+    flex: 0 0 auto;
+    padding: 0 12px;
+    gap: 12px;
+  }
+
+  .shell.min .nav-item .label-t {
+    display: inline;
+    opacity: 1;
+  }
+
+  .sb-mid,
+  .sb-foot {
+    display: none;
+  }
+
+  .content {
+    padding: 16px;
+  }
+
+  .topbar {
+    padding: 10px 16px;
+    height: auto;
+    min-height: 56px;
+    gap: 10px;
+  }
+
+  .topbar h1 {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  .user-chip-text {
+    display: none;
+  }
+
+  .search,
+  .search input,
+  .select {
+    width: 100%;
+  }
+
+  .toolbar .grp {
+    width: 100%;
+  }
+
+  .toolbar .grp>* {
+    flex: 1 1 160px;
+  }
+
+  .dash-tools .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .panel-head {
+    padding: 14px 14px 0;
+  }
+
+  .panel-body {
+    padding: 12px 14px 14px;
+  }
+
+  .head-right {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .range {
+    width: 100%;
+  }
+
+  .range button {
+    flex: 1;
+  }
+
+  .menu {
+    left: 0;
+    right: auto;
+    width: 100%;
+  }
+
+  .notif-menu {
+    left: auto;
+    right: -46px;
+    width: min(340px, calc(100vw - 24px));
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    min-width: 720px;
+  }
+
+  .donut-wrap {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tfoot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
