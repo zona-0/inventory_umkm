@@ -31,7 +31,7 @@ export async function api(path, { method = "GET", body, auth = true } = {}) {
       clearSession();
       if (!window.location.pathname.startsWith("/login")) window.location.replace("/login");
     }
-    throw new Error(data.error || `Request gagal (${res.status})`);
+    throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data;
 }

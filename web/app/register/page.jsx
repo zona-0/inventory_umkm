@@ -1,12 +1,12 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "../../lib/api";
-import AuthHero from "../../components/AuthHero";
-import Icon from "../../components/Icons";
-import { Modal } from "../../components/ui";
+import AuthHero from "../../components/AuthHero.jsx";
+import Icon from "../../components/Icons.jsx";
+import { Modal } from "../../components/ui.jsx";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -237,3 +237,5 @@ export default function RegisterPage() {
     </div>
   );
 }
+
+

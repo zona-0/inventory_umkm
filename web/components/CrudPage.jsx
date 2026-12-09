@@ -1,8 +1,8 @@
 "use client";
 import { Fragment, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import AppShell from "./AppShell";
-import Icon from "./Icons";
-import { Stat, SearchBox, Modal, Pager, RowActions } from "./ui";
+import Icon from "./Icons.jsx";
+import { Stat, SearchBox, Modal, Pager, RowActions } from "./ui.jsx";
 import { api, getSession } from "../lib/api";
 
 const SIZE = 6;
@@ -22,7 +22,7 @@ export default function CrudPage({ title, crumb, singular, label, endpoint, colu
   useEffect(() => setCanWrite(!ownerWrite || getSession()?.role === "owner"), [ownerWrite]);
 
   const load = useCallback(async () => {
-    try { setRows(await api(endpoint)); if (extraLoadRef.current) setExtra(await extraLoadRef.current()); } catch (e) { if (e.message !== "Belum login atau token tidak valid") setError(e.message); }
+    try { setRows(await api(endpoint)); if (extraLoadRef.current) setExtra(await extraLoadRef.current()); } catch (e) { if (e.message !== "Not signed in or invalid token") setError(e.message); }
   }, [endpoint]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("new") === "1") setModal({ mode: "create", data: {} }); }, []);
@@ -132,3 +132,5 @@ export default function CrudPage({ title, crumb, singular, label, endpoint, colu
     </AppShell>
   );
 }
+
+

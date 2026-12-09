@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import AppShell from "../../components/AppShell";
-import Icon from "../../components/Icons";
-import { Modal, Pager, RowActions, SearchBox } from "../../components/ui";
+import AppShell from "../../components/AppShell.jsx";
+import Icon from "../../components/Icons.jsx";
+import { Modal, Pager, RowActions, SearchBox } from "../../components/ui.jsx";
 import { api, fmtWhen } from "../../lib/api";
 
 const SIZE = 6;
@@ -30,7 +30,7 @@ export default function TransactionsPage() {
       setProducts(Array.isArray(prodRes) ? prodRes : []);
       setSuppliers(Array.isArray(supRes) ? supRes : []);
     } catch (e) {
-      if (e.message !== "Belum login atau token tidak valid") setError(e.message);
+      if (e.message !== "Not signed in or invalid token") setError(e.message);
     }
   }, []);
 
@@ -157,16 +157,16 @@ export default function TransactionsPage() {
     const { mode, data, original } = modal;
     const qty = Number(data.quantity);
     if (!data.productId) {
-      setFormError("Pilih produk terlebih dahulu.");
+      setFormError("Please select a product.");
       return;
     }
     if (!Number.isFinite(qty) || qty <= 0) {
-      setFormError("Quantity harus lebih dari 0.");
+      setFormError("Quantity must be greater than 0.");
       return;
     }
     const avail = availableStockFor(data, original);
     if (data.type === "OUT" && qty > avail) {
-      setFormError(`Stok tidak cukup (tersedia ${avail})`);
+      setFormError(`Insufficient stock (available: ${avail})`);
       return;
     }
 
@@ -336,7 +336,7 @@ export default function TransactionsPage() {
             <select id="trx-product" className="input" value={modal.data.productId} required onChange={(e) => setField("productId", e.target.value)}>
               <option value="">Select product...</option>
               {products.map((p) => (
-                <option key={p.id} value={p.id}>{p.name} (Stok: {p.stock})</option>
+                <option key={p.id} value={p.id}>{p.name} (Stock: {p.stock})</option>
               ))}
             </select>
 
@@ -356,7 +356,7 @@ export default function TransactionsPage() {
             <input id="trx-qty" className="input" type="number" min="1" required value={modal.data.quantity} onChange={(e) => setField("quantity", e.target.value)} />
 
             <label className="label" htmlFor="trx-note">Note</label>
-            <input id="trx-note" className="input" type="text" placeholder="Restock mingguan / Penjualan" value={modal.data.note} onChange={(e) => setField("note", e.target.value)} />
+            <input id="trx-note" className="input" type="text" placeholder="Weekly restock / Sales" value={modal.data.note} onChange={(e) => setField("note", e.target.value)} />
 
             <div className="modal-actions">
               <button type="button" className="btn btn-secondary" onClick={() => setModal(null)}>Cancel</button>
@@ -368,3 +368,5 @@ export default function TransactionsPage() {
     </AppShell>
   );
 }
+
+

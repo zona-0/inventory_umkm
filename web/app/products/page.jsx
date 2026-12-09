@@ -1,5 +1,5 @@
-"use client";
-import CrudPage from "../../components/CrudPage";
+﻿"use client";
+import CrudPage from "../../components/CrudPage.jsx";
 import { api, rupiah, stockStatus } from "../../lib/api";
 
 const STATUS = { ok: ["In Stock", "st-ok"], low: ["Low Stock", "st-low"], out: ["Out of Stock", "st-out"] };
@@ -64,3 +64,5 @@ export default function ProductsPage() {
     />
   );
 }
+
+
