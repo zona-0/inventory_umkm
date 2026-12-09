@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import AppShell from "../../components/AppShell";
-import Icon from "../../components/Icons";
-import { Modal, Pager, RowActions, SearchBox } from "../../components/ui";
+import AppShell from "../../components/AppShell.jsx";
+import Icon from "../../components/Icons.jsx";
+import { Modal, Pager, RowActions, SearchBox } from "../../components/ui.jsx";
 import { api, getSession } from "../../lib/api";
 
 const SIZE = 6;
@@ -30,7 +30,7 @@ export default function SuppliersPage() {
       setRows(Array.isArray(supRes) ? supRes : []);
       setProducts(Array.isArray(prodRes) ? prodRes : []);
     } catch (e) {
-      if (e.message !== "Belum login atau token tidak valid") setError(e.message);
+      if (e.message !== "Not signed in or invalid token") setError(e.message);
     }
   }, []);
 
@@ -84,7 +84,7 @@ export default function SuppliersPage() {
       address: String(data.address || "").trim(),
     };
     if (!payload.name || !payload.phone) {
-      setFormError("Supplier name dan Phone / WhatsApp wajib diisi.");
+      setFormError("Supplier name and Phone / WhatsApp are required.");
       return;
     }
     try {
@@ -256,3 +256,5 @@ export default function SuppliersPage() {
     </AppShell>
   );
 }
+
+

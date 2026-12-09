@@ -1221,6 +1221,31 @@ th.num {
   border: 1px solid var(--line);
 }
 
-.sup-page .icon-btn.del {
+.sup-page .icon-btn.del,
+.usr-page .icon-btn.del {
   color: var(--red);
+}
+
+.usr-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.usr-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.badge-owner {
+  background: #e8f1fc;
+  color: var(--navy);
+}
+
+.badge-staff {
+  background: #f1f5f9;
+  color: var(--ink);
+  border: 1px solid var(--line);
 }

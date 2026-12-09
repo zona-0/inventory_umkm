@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import AppShell from "../../components/AppShell";
-import Icon from "../../components/Icons";
-import { Stat, SearchBox } from "../../components/ui";
+import AppShell from "../../components/AppShell.jsx";
+import Icon from "../../components/Icons.jsx";
+import { Stat, SearchBox } from "../../components/ui.jsx";
 import { api, rupiah, fmtWhen } from "../../lib/api";
 
 const NAVY = "#142d4e", BLUE = "#4a90e2", ORANGE = "#f4a340", GREY = "#a9b3c1";
@@ -91,32 +91,18 @@ function Donut({ parts, active, onHover }) {
         <circle cx="60" cy="60" r={R} fill="none" stroke="#edf1f7" strokeWidth="14" />
         {parts.map((p) => {
           const len = (p.v / total) * C;
-          const offset = -acc;
-          acc += len;
+          const offset = -acc; acc += len;
           if (!p.v) return null;
           const isOn = active === p.label;
           return (
-            <circle
-              key={p.label}
-              cx="60" cy="60" r={R}
-              fill="none"
-              stroke={p.color}
-              strokeWidth={isOn ? 17 : 14}
-              strokeDasharray={`${len} ${C - len}`}
-              strokeDashoffset={offset}
-              transform="rotate(-90 60 60)"
+            <circle key={p.label} cx="60" cy="60" r={R} fill="none" stroke={p.color} strokeWidth={isOn ? 17 : 14}
+              strokeDasharray={`${len} ${C - len}`} strokeDashoffset={offset} transform="rotate(-90 60 60)"
               style={{ cursor: "pointer", pointerEvents: "stroke", opacity: active && !isOn ? 0.45 : 1, transition: "stroke-width .15s ease, opacity .15s ease" }}
-              onMouseEnter={(e) => move(e, p)}
-              onMouseMove={(e) => move(e, p)}
-            />
+              onMouseEnter={(e) => move(e, p)} onMouseMove={(e) => move(e, p)} />
           );
         })}
-        <text x="60" y="60" textAnchor="middle" fontFamily="Manrope" fontWeight="700" fontSize="24" fill="#202b38">
-          {activePart ? activePart.v : sum}
-        </text>
-        <text x="60" y="75" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#202b38">
-          {activePart ? `${pct(activePart.v)}%` : "TOTAL"}
-        </text>
+        <text x="60" y="58" textAnchor="middle" fontFamily="Manrope" fontWeight="700" fontSize="24" fill="#202b38">{activePart ? activePart.v : sum}</text>
+        <text x="60" y="74" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#7b8796">{activePart ? `${pct(activePart.v)}%` : "TOTAL"}</text>
       </svg>
       {tip && (
         <div className="donut-tip" style={{ left: tip.x, top: tip.y }} role="status">
@@ -142,14 +128,10 @@ export default function DashboardPage() {
   useEffect(() => {
     let alive = true;
     async function load() {
-      const [dashRes, trxRes, prodRes] = await Promise.allSettled([
-        api("/api/dashboard"),
-        api("/api/transactions"),
-        api("/api/products"),
-      ]);
+      const [dashRes, trxRes, prodRes] = await Promise.allSettled([api("/api/dashboard"), api("/api/transactions"), api("/api/products")]);
       if (!alive) return;
       if (dashRes.status === "fulfilled") setD(dashRes.value);
-      else if (dashRes.reason?.message !== "Belum login atau token tidak valid") setError(dashRes.reason?.message || "Gagal memuat dashboard");
+      else if (dashRes.reason?.message !== "Not signed in or invalid token") setError(dashRes.reason?.message || "Failed to load dashboard");
       if (trxRes.status === "fulfilled") setTrx(Array.isArray(trxRes.value) ? trxRes.value : []);
       if (prodRes.status === "fulfilled") setProds(Array.isArray(prodRes.value) ? prodRes.value : []);
     }
@@ -164,12 +146,11 @@ export default function DashboardPage() {
     const totals = new Map();
     trx.filter((t) => t.type === "OUT").forEach((t) => {
       const cur = totals.get(t.productId) || { id: t.productId, name: t.productName, qty: 0 };
-      cur.qty += Number(t.quantity || 0);
-      totals.set(t.productId, cur);
+      cur.qty += Number(t.quantity || 0); totals.set(t.productId, cur);
     });
     const list = [...totals.values()].sort((a, b) => b.qty - a.qty).slice(0, 5);
     const max = list[0]?.qty || 1;
-    return list.map((item) => ({ ...item, pct: Math.round((item.qty / max) * 100) }));
+    return list.map((item, i) => ({ ...item, pct: Math.round((item.qty / max) * 100), rank: i + 1 }));
   }, [trx]);
 
   function exportCsv() {
@@ -182,9 +163,7 @@ export default function DashboardPage() {
   return (
     <AppShell title="Dashboard">
       {error && <div className="alert alert-error">{error}</div>}
-      <div className="toolbar dash-tools">
-        <SearchBox value={q} onChange={setQ} placeholder="Search products..." />
-      </div>
+      <div className="toolbar dash-tools"><SearchBox value={q} onChange={setQ} placeholder="Search products..." /></div>
 
       {d && (<>
         <div className="stats">
@@ -206,31 +185,61 @@ export default function DashboardPage() {
             </div>
             <div className="panel-body"><LineChart series={series} /></div>
           </section>
-          <section className="panel">
-            <div className="panel-head"><div><h3>Stock Distribution</h3><p>Overview of product availability</p></div></div>
-            <div className="panel-body">
-              <div className="donut-wrap">
-                <Donut
-                  parts={[{ label: "In Stock", v: d.inStockCount, color: NAVY }, { label: "Low Stock", v: d.lowCount, color: ORANGE }, { label: "Out of Stock", v: d.outOfStock, color: GREY }]}
-                  active={donutHover}
-                  onHover={setDonutHover}
-                />
-                <div className="dlist">
-                  {[["In Stock", d.inStockCount, NAVY], ["Low Stock", d.lowCount, ORANGE], ["Out of Stock", d.outOfStock, GREY]].map(([l, v, c]) => (
-                    <div
-                      key={l}
-                      className={`drow ${donutHover === l ? "on" : ""}`}
-                      onMouseEnter={() => setDonutHover(l)}
-                      onMouseLeave={() => setDonutHover(null)}
-                    >
-                      <span><i style={{ background: c }} />{l}<small>{v} {v === 1 ? "product" : "products"}</small></span>
-                      <b>{Math.round((v / (d.totalJenisProduk || 1)) * 100)}%</b>
-                    </div>
-                  ))}
+
+          <div className="dash-side-stack">
+            <section className="panel">
+              <div className="panel-head">
+                <div><h3>Stock Distribution</h3><p>Overview of product availability</p></div>
+                <span className="chip">{d.totalJenisProduk} products</span>
+              </div>
+              <div className="panel-body">
+                <div className="donut-wrap">
+                  <Donut
+                    parts={[{ label: "In Stock", v: d.inStockCount, color: NAVY }, { label: "Low Stock", v: d.lowCount, color: ORANGE }, { label: "Out of Stock", v: d.outOfStock, color: GREY }]}
+                    active={donutHover} onHover={setDonutHover}
+                  />
+                  <div className="dlist">
+                    {[["In Stock", d.inStockCount, NAVY], ["Low Stock", d.lowCount, ORANGE], ["Out of Stock", d.outOfStock, GREY]].map(([l, v, c]) => (
+                      <div key={l} className={`drow ${donutHover === l ? "on" : ""}`} onMouseEnter={() => setDonutHover(l)} onMouseLeave={() => setDonutHover(null)}>
+                        <span><i style={{ background: c }} />{l}<small>{v} {v === 1 ? "product" : "products"}</small></span>
+                        <b>{Math.round((v / (d.totalJenisProduk || 1)) * 100)}%</b>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
+
+            <section className="panel stock-alert-panel">
+              <div className="panel-head">
+                <div><h3>Low Stock Alerts</h3><p>Products that need attention</p></div>
+              </div>
+              <div className="panel-body">
+                {d.lowStock.length === 0 ? (
+                  <div className="stock-alert-empty"><span>All products are above minimum stock.</span></div>
+                ) : (
+                  <div className="stock-alert-list">
+                    {d.lowStock.slice(0, 3).map((p) => (
+                      <div key={p.id} className={`stock-alert-item ${p.stock === 0 ? "out" : "low"}`}>
+                        <span className={`stock-alert-ic ${p.stock === 0 ? "out" : "low"}`} aria-hidden="true">
+                          <Icon name={p.stock === 0 ? "xcircle" : "warn"} size={16} />
+                        </span>
+                        <div className="stock-alert-main">
+                          <b>{p.name}</b>
+                          <small>{p.stock === 0 ? "Out of stock" : "Below minimum"}</small>
+                        </div>
+                        <div className="stock-alert-right">
+                          <span className="stock-alert-qty">{p.stock} left</span>
+                          <Link className="stock-alert-action" href={`/transactions?type=IN&product=${p.id}`}>Restock <Icon name="arrow" size={13} /></Link>
+                        </div>
+                      </div>
+                    ))}
+                    {d.lowStock.length > 3 && <Link href="/products" className="stock-alert-more">View {d.lowStock.length - 3} more in Products <Icon name="arrow" size={13} /></Link>}
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
         </div>
 
         <div className="row2 dash-row">
@@ -243,7 +252,7 @@ export default function DashboardPage() {
                   {menu && <div className="menu">{[["", "All types"], ["IN", "Stock In"], ["OUT", "Stock Out"]].map(([v, l]) => <button key={v} className={typeFilter === v ? "on" : ""} onClick={() => { setTypeFilter(v); setMenu(false); }}>{l}</button>)}</div>}
                 </div>
                 <button className="btn btn-secondary btn-sm" onClick={exportCsv}><Icon name="download" size={15} />Export CSV</button>
-                <Link className="link" href="/transactions">View All →</Link>
+                <Link className="link" href="/transactions">View All <Icon name="arrow" size={14} /></Link>
               </div>
             </div>
             <div className="table-wrap">
@@ -255,7 +264,7 @@ export default function DashboardPage() {
                       <tr key={t.id}>
                         <td style={{ whiteSpace: "nowrap" }}>{fmtWhen(t.date)}</td>
                         <td>{t.productName}<div className="mono muted sku">{t.productId}</div></td>
-                        <td style={{ whiteSpace: "nowrap" }}>{t.type === "IN" ? "Stock In" : "Stock Out"}</td>
+                        <td style={{ whiteSpace: "nowrap" }}><span className={`type-pill ${t.type === "IN" ? "in" : "out"}`}>{t.type === "IN" ? "Stock In" : "Stock Out"}</span></td>
                         <td className={`num ${t.type === "IN" ? "pos" : "neg"}`}>{t.type === "IN" ? "+" : "-"}{t.quantity}</td>
                         <td className="num mono">{rupiah(t.quantity * price(t.productId))}</td>
                         <td>{t.userName}</td>
@@ -269,14 +278,18 @@ export default function DashboardPage() {
           </section>
 
           <section className="panel">
-            <div className="panel-head"><div><h3>Top Selling Products</h3><p>Highest outgoing unit volume.</p></div><Link className="link" href="/products">View Products →</Link></div>
+            <div className="panel-head"><div><h3>Top Selling Products</h3><p>Highest outgoing unit volume.</p></div><Link className="link" href="/products">View Products <Icon name="arrow" size={14} /></Link></div>
             <div className="panel-body">
               {topSelling.length === 0 ? <div className="empty" style={{ padding: 12 }}>No outgoing stock movements yet.</div> : (
-                <div className="rank">
+                <div className="top-products">
                   {topSelling.map((item) => (
-                    <div key={item.id}>
-                      <div className="meta"><span>{item.name}</span><b>{item.qty} sold</b></div>
-                      <div className="tr"><div className="fi" style={{ width: `${item.pct}%` }} /></div>
+                    <div key={item.id} className="top-product-row">
+                      <span className="top-product-name" title={item.name}>{item.name}</span>
+                      <span className="top-product-note">Outgoing</span>
+                      <div className="top-product-stats">
+                        <span className="top-product-qty">{item.qty}</span>
+                        <span className="top-product-qty-label">sold</span>
+                      </div>
                     </div>
                   ))}
                 </div>

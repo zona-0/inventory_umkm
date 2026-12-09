@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { getSession, clearSession, api } from "../lib/api";
-import Icon from "./Icons";
+import Icon from "./Icons.jsx";
 
 const MENU = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/products", label: "Product", icon: "box" },
   { href: "/transactions", label: "Transaction", icon: "swap" },
   { href: "/suppliers", label: "Supplier", icon: "truck" },
-  { label: "Users", icon: "users", disabled: true },
+  { href: "/users", label: "Users", icon: "users", ownerOnly: true },
 ];
 
 export default function AppShell({ title, crumb, children }) {
@@ -30,10 +30,7 @@ export default function AppShell({ title, crumb, children }) {
     if (!s) { router.replace("/login"); return; }
     try { setMin(localStorage.getItem("stokumkm_nav") === "min" || window.innerWidth < 720); } catch {}
     api("/api/auth/me")
-      .then((me) => {
-        setUser(me);
-        setChecking(false);
-      })
+      .then((me) => { setUser(me); setChecking(false); })
       .catch(() => { clearSession(); router.replace("/login"); });
   }, [router]);
 
@@ -67,10 +64,10 @@ export default function AppShell({ title, crumb, children }) {
         </div>
         <div className="nav-label label-t">Main Menu</div>
         <nav className="nav">
-          {MENU.map((m) => {
+          {MENU.filter((m) => !m.ownerOnly || user.role === "owner").map((m) => {
             const content = <><span className="nav-ic"><Icon name={m.icon} size={18} /></span><span className="label-t">{m.label}</span></>;
             return m.disabled ? (
-              <span key={m.label} className="nav-item disabled" title="Tidak tersedia" aria-disabled="true">{content}</span>
+              <span key={m.label} className="nav-item disabled" title="Not available" aria-disabled="true">{content}</span>
             ) : (
               <Link key={m.href} href={m.href} title={m.label} className={`nav-item ${pathname === m.href ? "active" : ""}`}>{content}</Link>
             );
@@ -120,34 +117,26 @@ export default function AppShell({ title, crumb, children }) {
                 {alerts.length > 0 && <span className="notif-dot" />}
               </button>
               {notifMenu && (
-                <div className="menu notif-menu" role="menu">
+                <div className="menu notif-menu notif-menu-simple" role="menu">
                   <div className="notif-head">
-                    <span>Low Stock Alerts ({alerts.length})</span>
-                    <Link href="/products" className="link" onClick={() => setNotifMenu(false)}>View All →</Link>
+                    <span>Notifications</span>
+                    {alerts.length > 0 && <span className="notif-count-pill">{alerts.length}</span>}
                   </div>
                   {alerts.length === 0 ? (
-                    <div className="notif-empty">All products are above their minimum stock.</div>
+                    <div className="notif-empty">No stock alerts right now.</div>
                   ) : (
-                    <div className="notif-list">
-                      {alerts.map((p) => (
-                        <div key={p.id} className={`notif-card ${p.stock === 0 ? "out" : "low"}`}>
-                          <div className="notif-card-top">
-                            <b className="n">
-                              <Icon name={p.stock === 0 ? "xcircle" : "warn"} size={14} />
-                              {p.name}
-                              <span className="paren">({p.stock === 0 ? "Out of Stock" : "Low Stock"})</span>
-                            </b>
-                            <span className="u">{p.stock} units</span>
-                          </div>
-                          <p>{p.stock === 0 ? "Zero units available for dispatch" : `Stock level below ${p.minStock} unit buffer`}</p>
-                          <p className="notif-sup">Supplier: {p.supplierName || "-"} - {p.supplierPhone || "-"}</p>
-                          <div className="notif-actions">
-                            {p.stock === 0
-                              ? <Link className="btn btn-danger btn-sm" href={`/transactions?type=IN&product=${p.id}`} onClick={() => setNotifMenu(false)}>Restock</Link>
-                              : <Link className="btn btn-secondary btn-sm" href="/products" onClick={() => setNotifMenu(false)}>Review</Link>}
+                    <div className="notif-simple-list">
+                      {alerts.slice(0, 4).map((p) => (
+                        <div key={p.id} className="notif-simple-item">
+                          <span className={`notif-simple-dot ${p.stock === 0 ? "out" : "low"}`} />
+                          <div className="notif-simple-text">
+                            <b>{p.name}</b>
+                            <small>{p.stock === 0 ? "Out of stock" : `Low stock · ${p.stock} left`}</small>
                           </div>
                         </div>
                       ))}
+                      {alerts.length > 4 && <div className="notif-more">+{alerts.length - 4} more alerts</div>}
+                      <Link href="/dashboard" className="notif-simple-link" onClick={() => setNotifMenu(false)}>See details on dashboard</Link>
                     </div>
                   )}
                 </div>

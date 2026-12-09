@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, saveSession } from "../../lib/api";
-import AuthHero from "../../components/AuthHero";
-import Icon from "../../components/Icons";
+import AuthHero from "../../components/AuthHero.jsx";
+import Icon from "../../components/Icons.jsx";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,6 +23,7 @@ export default function LoginPage() {
         body: { username: form.username.trim(), password: form.password },
       });
       saveSession(token, user, form.remember);
+      try { localStorage.setItem("stokumkm_nav", "full"); } catch {}
       router.replace("/dashboard");
     } catch (err) {
       setError(err.message);
@@ -106,3 +107,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

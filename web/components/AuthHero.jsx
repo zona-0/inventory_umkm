@@ -1,4 +1,4 @@
-import { Logo } from "./Icons";
+﻿import { Logo } from "./Icons.jsx";
 
 const ROWS = [
   { y: 150, boxes: [[40, 130, 90], [140, 100, 70], [250, 150, 110], [410, 90, 60], [510, 140, 100]] },
@@ -48,3 +48,4 @@ export default function AuthHero({ title, accent, text, logoSrc, bgSrc }) {
     </aside>
   );
 }
+
