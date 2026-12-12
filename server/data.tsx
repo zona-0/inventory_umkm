@@ -14,7 +14,8 @@ function load(): DB {
       fs.writeFileSync(DB_PATH, JSON.stringify(empty, null, 2), "utf-8");
       return structuredClone(empty);
     }
-    const raw = JSON.parse(fs.readFileSync(DB_PATH, "utf-8"));
+    const text = fs.readFileSync(DB_PATH, "utf-8").replace(/^\uFEFF/, "");
+    const raw = JSON.parse(text);
     return { ...structuredClone(empty), ...(raw && typeof raw === "object" ? raw : {}) } as DB;
   } catch {
     return structuredClone(empty);

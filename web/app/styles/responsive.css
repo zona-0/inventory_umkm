@@ -35,10 +35,12 @@
 
   .sidebar,
   .shell.min .sidebar {
-    width: 100%;
+    width: calc(100% - 20px);
     height: auto;
     position: static;
+    margin: 10px;
   }
+  .main { padding: 0 10px 10px; }
 
   .brand {
     height: 56px;

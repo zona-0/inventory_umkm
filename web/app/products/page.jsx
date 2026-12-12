@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import CrudPage from "../../components/CrudPage.jsx";
 import { api, rupiah, stockStatus } from "../../lib/api";
 
@@ -12,7 +12,7 @@ const supplierOf = (r, extra) =>
 const loadSuppliers = async () => ({ suppliers: await api("/api/suppliers").catch(() => []) });
 
 function exportProductsCsv(rows, extra) {
-  const head = ["SKU Code", "Product Name", "Category", "Supplier", "Unit Price", "Remaining Stock", "Stock Status"];
+  const head = ["SKU Code", "Product Name", "Category", "Supplier", "Unit Price / pcs", "Remaining Stock", "Stock Status"];
   const lines = rows.map((r) => [r.id, r.name, r.category, supplierOf(r, extra), r.price, r.stock, STATUS[stockStatus(r)][0]]);
   const csv = [head, ...lines].map((row) => row.map((c) => `"${c}"`).join(",")).join("\n");
   const a = document.createElement("a");
@@ -41,8 +41,8 @@ export default function ProductsPage() {
       sorts={[
         { value: "id", label: "Sort by: SKU Code", compare: (a, b) => a.id.localeCompare(b.id) },
         { value: "name", label: "Sort by: Product Name", compare: (a, b) => a.name.localeCompare(b.name) },
-        { value: "price_asc", label: "Sort by: Unit Price (Low-High)", compare: (a, b) => a.price - b.price },
-        { value: "price_desc", label: "Sort by: Unit Price (High-Low)", compare: (a, b) => b.price - a.price },
+        { value: "price_asc", label: "Sort by: Unit Price / pcs (Low-High)", compare: (a, b) => a.price - b.price },
+        { value: "price_desc", label: "Sort by: Unit Price / pcs (High-Low)", compare: (a, b) => b.price - a.price },
         { value: "stock", label: "Sort by: Remaining Stock", compare: (a, b) => a.stock - b.stock },
       ]}
       columns={[
@@ -50,17 +50,17 @@ export default function ProductsPage() {
         { key: "name", label: "Product Name", render: (r) => <b style={{ fontWeight: 600 }}>{r.name}</b> },
         { key: "category", label: "Category" },
         { key: "supplierName", label: "Supplier", render: (r, extra) => supplierOf(r, extra) },
-        { key: "price", label: "Unit Price", num: true, render: (r) => <span className="mono">{rupiah(r.price)}</span> },
+        { key: "price", label: "Unit Price / pcs", num: true, render: (r) => <span className="mono">{rupiah(r.price)}</span> },
         { key: "stock", label: "Remaining Stock", num: true, render: (r) => <b className={stockStatus(r) === "ok" ? "" : STATUS[stockStatus(r)][1]}>{r.stock}</b> },
         { key: "status", label: "Stock Status", render: (r) => <span className={`status ${STATUS[stockStatus(r)][1]}`}>{STATUS[stockStatus(r)][0]}</span> },
       ]}
       fields={[
         { name: "name", label: "Product name" }, { name: "category", label: "Category" },
-        { name: "price", label: "Unit price (Rp)", type: "number" }, { name: "stock", label: "Initial stock", type: "number" },
+        { name: "price", label: "Unit price / pcs (Rp)", type: "number" }, { name: "stock", label: "Initial stock", type: "number" },
         { name: "minStock", label: "Minimum stock", type: "number" },
         { name: "supplierId", label: "Supplier", options: (extra) => (extra.suppliers || []).map((s) => ({ value: s.id, label: s.name })) },
       ]}
-      detail={(r, extra) => [["SKU Code", r.id], ["Product Name", r.name], ["Category", r.category], ["Supplier", supplierOf(r, extra)], ["Unit Price", rupiah(r.price)], ["Remaining Stock", r.stock], ["Minimum Stock", r.minStock], ["Stock Status", STATUS[stockStatus(r)][0]]]}
+      detail={(r, extra) => [["SKU Code", r.id], ["Product Name", r.name], ["Category", r.category], ["Supplier", supplierOf(r, extra)], ["Unit Price / pcs", rupiah(r.price)], ["Remaining Stock", r.stock], ["Minimum Stock", r.minStock], ["Stock Status", STATUS[stockStatus(r)][0]]]}
     />
   );
 }
