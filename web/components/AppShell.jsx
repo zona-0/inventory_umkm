@@ -28,7 +28,7 @@ export default function AppShell({ title, crumb, children }) {
   useEffect(() => {
     const s = getSession();
     if (!s) { router.replace("/login"); return; }
-    try { setMin(localStorage.getItem("stokumkm_nav") === "min" || window.innerWidth < 720); } catch {}
+    try { setMin(localStorage.getItem("stokumkm_nav") === "min"); } catch {}
     api("/api/auth/me")
       .then((me) => { setUser(me); setChecking(false); })
       .catch(() => { clearSession(); router.replace("/login"); });
@@ -56,6 +56,7 @@ export default function AppShell({ title, crumb, children }) {
   return (
     <div className={`shell ${min ? "min" : ""}`}>
       <aside className="sidebar">
+        <div className="sidebar-surface" aria-hidden="true" />
         <div className="brand">
           <div className="brand-logo-frame">
             <img src="/logo.png" alt="stokUMKM logo" className="brand-logo" />

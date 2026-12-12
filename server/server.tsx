@@ -265,4 +265,4 @@ app.get("/api/dashboard", auth, (_req: any, res: any) => {
   });
 });
 
-app.listen(Number(PORT), "0.0.0.0", () => console.log(`stokUMKM backend running at http://0.0.0.0:${PORT}`));
+app.listen(Number(PORT), "0.0.0.0", () => console.log(`server running at http://0.0.0.0:${PORT}`));

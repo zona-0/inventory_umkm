@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "../../components/AppShell.jsx";
 import Icon from "../../components/Icons.jsx";
 import { Modal, Pager, RowActions, SearchBox } from "../../components/ui.jsx";
-import { api, fmtWhen } from "../../lib/api";
+import { api, fmtWhen, rupiah } from "../../lib/api";
 
 const SIZE = 6;
 
@@ -77,10 +77,12 @@ export default function TransactionsPage() {
   );
 
   const stats = useMemo(() => {
-    const inCount = rows.filter((t) => t.type === "IN").length;
-    const outCount = rows.filter((t) => t.type === "OUT").length;
-    return { total: rows.length, inCount, outCount };
-  }, [rows]);
+    const inRows = rows.filter((t) => t.type === "IN");
+    const outRows = rows.filter((t) => t.type === "OUT");
+    const inValue = inRows.reduce((s, t) => s + Number(t.quantity || 0) * Number(productMap.get(t.productId)?.price || 0), 0);
+    const outValue = outRows.reduce((s, t) => s + Number(t.quantity || 0) * Number(productMap.get(t.productId)?.price || 0), 0);
+    return { total: rows.length, inCount: inRows.length, outCount: outRows.length, inValue, outValue };
+  }, [rows, productMap]);
 
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -216,7 +218,10 @@ export default function TransactionsPage() {
           <div className="trx-stat">
             <div>
               <div className="trx-stat-label">Stock In</div>
-              <div className="trx-stat-num"><strong>{stats.inCount}</strong><span>batches</span></div>
+              <div className="trx-stat-num">
+                <strong>{stats.inCount}</strong>
+                <span>batches / <b className="mono pos">+{rupiah(stats.inValue)}</b></span>
+              </div>
               <div className="trx-stat-note">Incoming inventory batches</div>
             </div>
             <div className="trx-stat-ic"><Icon name="stockin" size={18} /></div>
@@ -224,7 +229,10 @@ export default function TransactionsPage() {
           <div className="trx-stat">
             <div>
               <div className="trx-stat-label">Stock Out</div>
-              <div className="trx-stat-num"><strong>{stats.outCount}</strong><span>dispatches</span></div>
+              <div className="trx-stat-num">
+                <strong>{stats.outCount}</strong>
+                <span>dispatches / <b className="mono neg">-{rupiah(stats.outValue)}</b></span>
+              </div>
               <div className="trx-stat-note">Dispatched / sold stock</div>
             </div>
             <div className="trx-stat-ic"><Icon name="stockout" size={18} /></div>
@@ -255,6 +263,7 @@ export default function TransactionsPage() {
                   <th>Product</th>
                   <th>Type</th>
                   <th className="num">Quantity</th>
+                  <th className="num">Value</th>
                   <th>Supplier</th>
                   <th>Performed By</th>
                   <th>Note</th>
@@ -262,30 +271,36 @@ export default function TransactionsPage() {
                 </tr>
               </thead>
               <tbody>
-                {view.map((t) => (
-                  <tr key={t.id}>
-                    <td><b className="mono">{t.id}</b></td>
-                    <td style={{ whiteSpace: "nowrap" }}>{fmtWhen(t.date)}</td>
-                    <td><b style={{ fontWeight: 600 }}>{t.productName}</b></td>
-                    <td style={{ whiteSpace: "nowrap" }}>{t.type === "IN" ? "Stock In" : "Stock Out"}</td>
-                    <td className={`num ${t.type === "IN" ? "pos" : "neg"}`}>
-                      {t.type === "IN" ? "+" : "-"}{t.quantity}
-                    </td>
-                    <td>{supplierLabel(t)}</td>
-                    <td>{t.userName}</td>
-                    <td><div className="trx-note" title={t.note || ""}>{t.note || "—"}</div></td>
-                    <td>
-                      <RowActions
-                        onView={() => setModal({ mode: "view", data: t })}
-                        onEdit={() => openEdit(t)}
-                        onDelete={() => remove(t)}
-                      />
-                    </td>
-                  </tr>
-                ))}
+                {view.map((t) => {
+                  const val = Number(t.quantity || 0) * Number(productMap.get(t.productId)?.price || 0);
+                  return (
+                    <tr key={t.id}>
+                      <td><b className="mono">{t.id}</b></td>
+                      <td style={{ whiteSpace: "nowrap" }}>{fmtWhen(t.date)}</td>
+                      <td><b style={{ fontWeight: 600 }}>{t.productName}</b></td>
+                      <td style={{ whiteSpace: "nowrap" }}><span className={`type-pill ${t.type === "IN" ? "in" : "out"}`}>{t.type === "IN" ? "Stock In" : "Stock Out"}</span></td>
+                      <td className={`num ${t.type === "IN" ? "pos" : "neg"}`}>
+                        {t.type === "IN" ? "+" : "-"}{t.quantity}
+                      </td>
+                      <td className={`num mono ${t.type === "IN" ? "pos" : "neg"}`}>
+                        {t.type === "IN" ? "+" : "-"}{rupiah(val)}
+                      </td>
+                      <td>{supplierLabel(t)}</td>
+                      <td>{t.userName}</td>
+                      <td><div className="trx-note" title={t.note || "—"}>{t.note || "—"}</div></td>
+                      <td>
+                        <RowActions
+                          onView={() => setModal({ mode: "view", data: t })}
+                          onEdit={() => openEdit(t)}
+                          onDelete={() => remove(t)}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
                 {view.length === 0 && (
                   <tr>
-                    <td colSpan={9}><div className="empty">No transactions found.</div></td>
+                    <td colSpan={10}><div className="empty">No transactions found.</div></td>
                   </tr>
                 )}
               </tbody>
@@ -306,6 +321,10 @@ export default function TransactionsPage() {
               <dt>Quantity</dt>
               <dd className={modal.data.type === "IN" ? "pos" : "neg"}>
                 {modal.data.type === "IN" ? "+" : "-"}{modal.data.quantity}
+              </dd>
+              <dt>Value</dt>
+              <dd className={`mono ${modal.data.type === "IN" ? "pos" : "neg"}`}>
+                {modal.data.type === "IN" ? "+" : "-"}{rupiah(Number(modal.data.quantity || 0) * Number(productMap.get(modal.data.productId)?.price || 0))}
               </dd>
               <dt>Supplier</dt><dd>{supplierLabel(modal.data)}</dd>
               <dt>Performed By</dt><dd>{modal.data.userName}</dd>
@@ -354,6 +373,14 @@ export default function TransactionsPage() {
 
             <label className="label" htmlFor="trx-qty">Quantity</label>
             <input id="trx-qty" className="input" type="number" min="1" required value={modal.data.quantity} onChange={(e) => setField("quantity", e.target.value)} />
+            {productMap.get(modal.data.productId) && (
+              <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>
+                Unit price: <span className="mono">{rupiah(productMap.get(modal.data.productId).price)}</span> / pcs
+                {Number(modal.data.quantity) > 0 && (
+                  <> &middot; Total value: <b className={`mono ${modal.data.type === "IN" ? "pos" : "neg"}`}>{modal.data.type === "IN" ? "+" : "-"}{rupiah(Number(modal.data.quantity) * Number(productMap.get(modal.data.productId).price || 0))}</b></>
+                )}
+              </div>
+            )}
 
             <label className="label" htmlFor="trx-note">Note</label>
             <input id="trx-note" className="input" type="text" placeholder="Weekly restock / Sales" value={modal.data.note} onChange={(e) => setField("note", e.target.value)} />

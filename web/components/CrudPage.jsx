@@ -54,11 +54,6 @@ export default function CrudPage({ title, crumb, singular, label, endpoint, colu
   return (
     <AppShell title={title} crumb={crumb}>
       {error && <div className="alert alert-error">{error}</div>}
-      {canWrite && (
-        <div className="page-actions">
-          <button className="btn btn-primary" onClick={() => setModal({ mode: "create", data: {} })}><Icon name="plus" size={16} />Add {singular}</button>
-        </div>
-      )}
       {stats && <div className="stats">{stats(rows, extra).map((s) => <Stat key={s.label} {...s} />)}</div>}
       <div className={aside ? "row2" : undefined}>
         <section className="panel">
@@ -78,6 +73,9 @@ export default function CrudPage({ title, crumb, singular, label, endpoint, colu
               )}
               {onExport && (
                 <button type="button" className="btn btn-secondary" onClick={() => onExport(shown, extra)}><Icon name="download" size={15} />Export CSV</button>
+              )}
+              {canWrite && (
+                <button className="btn btn-primary" onClick={() => setModal({ mode: "create", data: {} })}><Icon name="plus" size={15} />Add {singular}</button>
               )}
             </div>
           </div>
